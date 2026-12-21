@@ -1,0 +1,6 @@
+{
+  "name": "OIV Studio",
+  "description": "Aplikasi pembuat file installer .OIV GTA 5 dengan editor metadata, aksi arsip RPF, pratinjau assembly.xml, dan ekspor paket siap pakai.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

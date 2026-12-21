@@ -1,0 +1,65 @@
+<resources>
+    <string name="app_name">OIV Studio</string>
+
+    <!-- Navigation & General -->
+    <string name="nav_info">Info</string>
+    <string name="nav_content">Konten</string>
+    <string name="nav_xml">XML</string>
+    <string name="nav_export">Ekspor</string>
+    <string name="action_back">Kembali</string>
+    <string name="action_save">Simpan</string>
+    <string name="action_cancel">Batal</string>
+    <string name="action_delete">Hapus</string>
+    <string name="action_edit">Ubah</string>
+    <string name="action_duplicate">Duplikat</string>
+    <string name="action_copy">Salin</string>
+    <string name="action_share">Bagikan</string>
+    <string name="action_close">Tutup</string>
+
+    <!-- Home / Workspace -->
+    <string name="home_subtitle">PEMBUAT INSTALLER GTA 5</string>
+    <string name="home_headline">Studio Paket OIV</string>
+    <string name="home_desc">Rakit installer OpenIV 2.2 lengkap dengan file konten, pengeditan XML, dan arsip RPF langsung dari perangkat Anda.</string>
+    <string name="home_new_project">Proyek Baru</string>
+    <string name="home_quick_templates">Templat Cepat</string>
+    <string name="home_saved_projects">Proyek Tersimpan</string>
+    <string name="home_search_hint">Cari nama paket atau penulis…</string>
+    <string name="home_empty_title">Belum Ada Paket OIV</string>
+    <string name="home_empty_desc">Mulai buat installer mod GTA 5 pertama Anda atau pilih templat cepat di atas.</string>
+
+    <!-- Stats -->
+    <string name="stat_projects">Proyek</string>
+    <string name="stat_actions">Aksi</string>
+    <string name="stat_exports">Ekspor</string>
+
+    <!-- Metadata / Info Tab -->
+    <string name="info_preview_title">Pratinjau Header OpenIV</string>
+    <string name="info_section_identity">Identitas Paket</string>
+    <string name="info_section_author">Penulis &amp; Tautan</string>
+    <string name="info_section_desc">Deskripsi &amp; Lisensi</string>
+    <string name="info_section_colors">Tema Warna Installer</string>
+    <string name="info_pick_icon">Pilih Ikon</string>
+    <string name="info_change_icon">Ganti Ikon</string>
+    <string name="info_clear_icon">Hapus Ikon</string>
+    <string name="info_random_guid">Acak GUID</string>
+
+    <!-- Content Tab -->
+    <string name="content_add_action">Tambah Aksi</string>
+    <string name="content_empty_title">Daftar Konten Kosong</string>
+    <string name="content_empty_desc">Tambahkan file mod (.ytd, .yft, dlc.rpf), arsip RPF, perintah hapus, atau injeksi dlclist.xml.</string>
+    <string name="content_pick_file">Pilih File dari Perangkat</string>
+
+    <!-- XML Tab -->
+    <string name="xml_copy_success">assembly.xml disalin ke papan klip</string>
+    <string name="xml_save_file">Simpan .XML</string>
+    <string name="xml_copy_btn">Salin XML</string>
+
+    <!-- Export Tab -->
+    <string name="export_build_btn">Bangun File .OIV</string>
+    <string name="export_building">Mengemas arsip .OIV…</string>
+    <string name="export_save_as">Simpan ke Penyimpanan</string>
+    <string name="export_share_oiv">Bagikan .OIV</string>
+    <string name="export_checklist">Daftar Periksa Paket</string>
+    <string name="export_tree_title">Struktur Arsip ZIP (.OIV)</string>
+    <string name="export_history_title">Riwayat Build</string>
+</resources>
