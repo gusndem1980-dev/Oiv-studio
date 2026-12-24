@@ -102,6 +102,18 @@ fun ActionEditorSheet(
     }
     var note by remember { mutableStateOf(initialAction?.note ?: "") }
 
+    var batchFiles by remember { mutableStateOf(emptyList<ImportedContentFile>()) }
+    var batchDirectory by remember { mutableStateOf("") }
+    var importingBatch by remember { mutableStateOf(false) }
+    val batchPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        scope.launch {
+            importingBatch = true
+            try {
+                batchFiles = uris.mapNotNull { onImportFile(it) }
+            } finally { importingBatch = false }
+        }
+    }
+
     val filePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -109,6 +121,7 @@ fun ActionEditorSheet(
             scope.launch {
                 val imported = onImportFile(uri)
                 if (imported != null) {
+                    batchFiles = emptyList()
                     localFilePath = imported.localPath
                     fileSizeBytes = imported.sizeBytes
                     if (sourceZipPath.isBlank()) {
@@ -280,6 +293,17 @@ fun ActionEditorSheet(
                     }
                 }
 
+                if (initialAction == null) {
+                    OutlinedButton(onClick = { batchPicker.launch(arrayOf("*/*")) }, enabled = !isImportingFile && !importingBatch) {
+                        Text("Pilih Banyak File")
+                    }
+                    if (batchFiles.isNotEmpty()) {
+                        Text("${batchFiles.size} file siap ditambahkan")
+                        StyledTextField(value = batchDirectory, onValueChange = { batchDirectory = it },
+                            label = "Folder tujuan dalam RPF", isMono = true)
+                        TextButton(onClick = { batchFiles = emptyList() }) { Text("Batalkan batch") }
+                    }
+                }
                 StyledTextField(
                     value = sourceZipPath,
                     onValueChange = { sourceZipPath = it },
@@ -520,8 +544,18 @@ fun ActionEditorSheet(
                             payload = payload,
                             note = note.trim()
                         )
-                        onSave(saved)
+                        if (actionType == OivActionType.ADD_FILE && batchFiles.isNotEmpty()) {
+                            val dir = batchDirectory.trim().replace('/', '\\').trim('\\')
+                            val archiveName = archivePath.substringAfterLast('|').trim().replace('/', '\\').substringAfterLast('\\')
+                            batchFiles.forEach { file ->
+                                val target = listOf(dir, file.displayName).filter { it.isNotBlank() }.joinToString("\\")
+                                val source = listOf(archiveName, target).filter { it.isNotBlank() }.joinToString("\\")
+                                onSave(saved.copy(id = 0, sourceZipPath = source, targetPath = target,
+                                    localFilePath = file.localPath, fileSizeBytes = file.sizeBytes))
+                            }
+                        } else onSave(saved)
                     },
+                    enabled = !isImportingFile && !importingBatch,
                     modifier = Modifier
                         .weight(1.4f)
                         .testTag("save_action_button"),
