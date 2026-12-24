@@ -2,12 +2,30 @@ package com.example.data
 
 object OivXmlGenerator {
 
+    fun resolveSources(actions: List<OivActionEntity>): List<OivActionEntity> {
+        val used = mutableSetOf<String>()
+        return actions.map { action ->
+            if (action.typeEnum != OivActionType.ADD_FILE || action.sourceZipPath.isBlank()) action
+            else {
+                val original = normalizeZipPath(action.sourceZipPath)
+                val name = original.substringAfterLast('/')
+                var candidate = original
+                var n = 2
+                while (!used.add(candidate.lowercase())) {
+                    candidate = "mods${n++}/$name"
+                }
+                action.copy(sourceZipPath = candidate)
+            }
+        }
+    }
+
     private val guidRegex = Regex("^\\{[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}\\}$")
 
     fun generateAssemblyXml(
         project: OivProjectEntity,
-        actions: List<OivActionEntity>
+        inputActions: List<OivActionEntity>
     ): String {
+        val actions = resolveSources(inputActions)
         val sb = StringBuilder()
         val safeGuid = if (guidRegex.matches(project.guid.trim())) {
             project.guid.trim().uppercase()
@@ -114,8 +132,9 @@ object OivXmlGenerator {
     private fun appendActionXml(sb: StringBuilder, action: OivActionEntity, indent: String) {
         when (action.typeEnum) {
             OivActionType.ADD_FILE -> {
-                val src = normalizeWinPath(action.sourceZipPath).ifBlank { "file.bin" }
-                val dst = normalizeWinPath(action.targetPath).ifBlank { src }
+                val src = normalizeZipPath(action.sourceZipPath).ifBlank { "file.bin" }
+                val relative = normalizeWinPath(action.targetPath).ifBlank { src }
+                val dst = if (action.archivePath.isNotBlank()) "\\$relative" else relative
                 sb.appendLine("$indent<add source=\"${escapeAttr(src)}\">${escapeText(dst)}</add>")
             }
 
@@ -281,7 +300,7 @@ object OivXmlGenerator {
             )
         }
         val addedZipPaths = mutableSetOf<String>()
-        actions.filter { it.typeEnum == OivActionType.ADD_FILE }.forEach { action ->
+        resolveSources(actions).filter { it.typeEnum == OivActionType.ADD_FILE }.forEach { action ->
             val rel = normalizeZipPath(action.sourceZipPath)
             if (rel.isNotBlank() && addedZipPaths.add(rel)) {
                 val exists = fileExists(action.localFilePath)
