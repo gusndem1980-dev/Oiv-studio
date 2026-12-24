@@ -77,7 +77,7 @@ fun EditorScreen(
     onPickIconUri: (Uri) -> Unit,
     onClearIcon: () -> Unit,
     onImportContentFile: suspend (Uri) -> ImportedContentFile?,
-    onSaveAction: (OivActionEntity) -> Unit,
+    onSaveAction: (List<OivActionEntity>) -> Unit,
     onDeleteAction: (OivActionEntity) -> Unit,
     onMoveAction: (Long, Boolean) -> Unit,
     onBuildOiv: () -> Unit,
