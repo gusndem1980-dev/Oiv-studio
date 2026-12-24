@@ -304,7 +304,7 @@ fun ActionEditorSheet(
                 if (batchFiles.isEmpty()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Switch(checked = autoSource, onCheckedChange = { autoSource = it })
-                    Text("Source otomatis dari target")
+                    Text("Source otomatis: content/mods")
                 }
                 if (!autoSource) StyledTextField(
                     value = sourceZipPath,
@@ -362,8 +362,7 @@ fun ActionEditorSheet(
             if (actionType == OivActionType.ADD_FILE && batchFiles.isEmpty()) {
                 TextButton(onClick = {
                     val archiveName = archivePath.substringAfterLast('|').trim().replace('/', '\\').substringAfterLast('\\')
-                    sourceZipPath = listOf(archiveName, targetPath.trim().replace('/', '\\').trim('\\'))
-                        .filter { it.isNotBlank() }.joinToString("\\")
+                    sourceZipPath = "mods/" + targetPath.trim().replace('\\', '/').substringAfterLast('/')
                 }) { Text("Buat source dari target") }
             }
 
@@ -560,14 +559,14 @@ fun ActionEditorSheet(
                             val archiveName = archivePath.substringAfterLast('|').trim().replace('/', '\\').substringAfterLast('\\')
                             batchFiles.forEach { file ->
                                 val target = listOf(dir, file.displayName).filter { it.isNotBlank() }.joinToString("\\")
-                                val source = listOf(archiveName, target).filter { it.isNotBlank() }.joinToString("\\")
+                                val source = "mods/" + target.substringAfterLast('\\')
                                 onSave(saved.copy(id = 0, sourceZipPath = source, targetPath = target,
                                     localFilePath = file.localPath, fileSizeBytes = file.sizeBytes))
                             }
                         } else if (actionType == OivActionType.ADD_FILE && autoSource) {
                             val archiveName = archivePath.substringAfterLast('|').trim().replace('/', '\\').substringAfterLast('\\')
                             val target = targetPath.trim().replace('/', '\\').trim('\\')
-                            onSave(saved.copy(sourceZipPath = listOf(archiveName, target).filter { it.isNotBlank() }.joinToString("\\")))
+                            onSave(saved.copy(sourceZipPath = "mods/" + target.substringAfterLast('\\')))
                         } else onSave(saved)
                     },
                     enabled = !isImportingFile && !importingBatch,
