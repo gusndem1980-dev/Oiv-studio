@@ -102,6 +102,7 @@ fun ActionEditorSheet(
     }
     var note by remember { mutableStateOf(initialAction?.note ?: "") }
 
+    var autoSource by remember { mutableStateOf(initialAction == null) }
     var batchFiles by remember { mutableStateOf(emptyList<ImportedContentFile>()) }
     var batchDirectory by remember { mutableStateOf("") }
     var importingBatch by remember { mutableStateOf(false) }
@@ -205,7 +206,7 @@ fun ActionEditorSheet(
                     var menuOpen by remember { mutableStateOf(false) }
                     Box {
                         OutlinedButton(onClick = { menuOpen = true }) {
-                            Text("Pilih RPF Android")
+                            Text(if (archivePath.isBlank()) "Pilih Archive RPF (wajib untuk isi RPF)" else archivePath)
                         }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                             OivPresets.commonArchives.forEach { (path, label) ->
@@ -262,7 +263,7 @@ fun ActionEditorSheet(
                             }
                         }
                         OutlinedButton(
-                            onClick = { filePicker.launch(arrayOf("*/*")) },
+                            onClick = { if (initialAction == null) batchPicker.launch(arrayOf("*/*")) else filePicker.launch(arrayOf("*/*")) },
                             enabled = !isImportingFile,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -286,16 +287,13 @@ fun ActionEditorSheet(
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(Modifier.width(8.dp))
-                                Text(stringResource(R.string.content_pick_file))
+                                Text(if (initialAction == null) "Pilih Satu / Banyak File" else stringResource(R.string.content_pick_file))
                             }
                         }
                     }
                 }
 
                 if (initialAction == null) {
-                    OutlinedButton(onClick = { batchPicker.launch(arrayOf("*/*")) }, enabled = !isImportingFile && !importingBatch) {
-                        Text("Pilih Banyak File")
-                    }
                     if (batchFiles.isNotEmpty()) {
                         Text("${batchFiles.size} file siap ditambahkan")
                         StyledTextField(value = batchDirectory, onValueChange = { batchDirectory = it },
@@ -303,17 +301,23 @@ fun ActionEditorSheet(
                         TextButton(onClick = { batchFiles = emptyList() }) { Text("Batalkan batch") }
                     }
                 }
-                StyledTextField(
+                if (batchFiles.isEmpty()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Switch(checked = autoSource, onCheckedChange = { autoSource = it })
+                    Text("Source otomatis dari target")
+                }
+                if (!autoSource) StyledTextField(
                     value = sourceZipPath,
                     onValueChange = { sourceZipPath = it },
                     label = "Jalur Sumber di dalam folder content/",
                     placeholder = "Contoh: dlcpacks\\my_addon\\dlc.rpf",
                     isMono = true
                 )
+                }
             }
 
             // Destination Path
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (actionType != OivActionType.ADD_FILE || batchFiles.isEmpty()) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 StyledTextField(
                     value = targetPath,
                     onValueChange = { targetPath = it },
@@ -560,6 +564,10 @@ fun ActionEditorSheet(
                                 onSave(saved.copy(id = 0, sourceZipPath = source, targetPath = target,
                                     localFilePath = file.localPath, fileSizeBytes = file.sizeBytes))
                             }
+                        } else if (actionType == OivActionType.ADD_FILE && autoSource) {
+                            val archiveName = archivePath.substringAfterLast('|').trim().replace('/', '\\').substringAfterLast('\\')
+                            val target = targetPath.trim().replace('/', '\\').trim('\\')
+                            onSave(saved.copy(sourceZipPath = listOf(archiveName, target).filter { it.isNotBlank() }.joinToString("\\")))
                         } else onSave(saved)
                     },
                     enabled = !isImportingFile && !importingBatch,
