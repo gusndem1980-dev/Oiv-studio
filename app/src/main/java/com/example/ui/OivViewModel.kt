@@ -306,16 +306,16 @@ class OivViewModel(application: Application) : AndroidViewModel(application) {
 
     private val actionSaveMutex = kotlinx.coroutines.sync.Mutex()
 
-    fun saveAction(action: OivActionEntity) {
+    fun saveAction(actions: List<OivActionEntity>) {
         val projectId = _activeProjectId.value ?: return
         viewModelScope.launch {
             actionSaveMutex.lock()
             try {
-                repository.saveAction(projectId, action)
+                actions.forEach { repository.saveAction(projectId, it) }
             } finally {
                 actionSaveMutex.unlock()
             }
-            _events.emit(if (action.id == 0L) "Aksi ditambahkan" else "Aksi diperbarui")
+            _events.emit(if (actions.size == 1 && actions.first().id != 0L) "Aksi diperbarui" else "${actions.size} aksi ditambahkan")
         }
     }
 
