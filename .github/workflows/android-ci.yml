@@ -71,3 +71,35 @@ jobs:
           name: oiv-studio-optimized-apk
           path: app/build/outputs/apk/optimized/*.apk
           if-no-files-found: error
+
+      - name: Build permanently signed release
+        if: github.ref == 'refs/heads/development/v2.0' && github.event_name != 'pull_request'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${KEYSTORE_BASE64:?Missing KEYSTORE_BASE64}"
+          : "${STORE_PASSWORD:?Missing STORE_PASSWORD}"
+          : "${KEY_ALIAS:?Missing KEY_ALIAS}"
+          : "${KEY_PASSWORD:?Missing KEY_PASSWORD}"
+          export KEYSTORE_PATH="$RUNNER_TEMP/oiv-release.jks"
+          umask 077
+          trap 'rm -f "$KEYSTORE_PATH"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          ./gradlew :app:assembleRelease --stacktrace
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          for apk in app/build/outputs/apk/release/*.apk; do
+            "$APKSIGNER" verify --verbose --print-certs "$apk"
+            ls -lh "$apk"
+          done
+
+      - name: Upload signed release APK
+        if: github.ref == 'refs/heads/development/v2.0' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v6
+        with:
+          name: oiv-studio-v2.0-signed-release
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
