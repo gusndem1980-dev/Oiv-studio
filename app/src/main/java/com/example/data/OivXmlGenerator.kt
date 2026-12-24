@@ -85,15 +85,24 @@ object OivXmlGenerator {
                     index++
                 } else {
                     val createFlag = if (current.createArchiveIfNotExist) "True" else "False"
-                    sb.appendLine("    <archive path=\"${escapeAttr(archive)}\" createIfNotExist=\"$createFlag\" type=\"RPF7\">")
+                    val chain = archive.split('|').map { normalizeWinPath(it) }.filter { it.isNotBlank() }
+                    var indent = "    "
+                    chain.forEach { part ->
+                        sb.appendLine("$indent<archive path=\"${escapeAttr(part)}\" createIfNotExist=\"$createFlag\" type=\"RPF7\">")
+                        indent += "  "
+                    }
                     while (index < actions.size) {
                         val next = actions[index]
                         if (next.typeEnum == OivActionType.RPF_ARCHIVE) break
                         if (normalizeWinPath(next.archivePath) != archive) break
-                        appendActionXml(sb, next, indent = "      ")
+                        if (next.createArchiveIfNotExist != current.createArchiveIfNotExist) break
+                        appendActionXml(sb, next, indent)
                         index++
                     }
-                    sb.appendLine("    </archive>")
+                    chain.asReversed().forEach { _ ->
+                        indent = indent.dropLast(2)
+                        sb.appendLine("$indent</archive>")
+                    }
                 }
             }
         }
