@@ -203,6 +203,7 @@ fun ActionEditorSheet(
                         placeholder = "Contoh: update\\update.rpf",
                         isMono = true
                     )
+                    Text("Nested RPF: pisahkan arsip induk dan arsip dalam dengan |", color = TextSecondary)
                     var menuOpen by remember { mutableStateOf(false) }
                     Box {
                         OutlinedButton(onClick = { menuOpen = true }) {
@@ -354,6 +355,14 @@ fun ActionEditorSheet(
                         )
                     }
                 }
+            }
+
+            if (actionType == OivActionType.ADD_FILE && batchFiles.isEmpty()) {
+                TextButton(onClick = {
+                    val archiveName = archivePath.substringAfterLast('|').trim().replace('/', '\\').substringAfterLast('\\')
+                    sourceZipPath = listOf(archiveName, targetPath.trim().replace('/', '\\').trim('\\'))
+                        .filter { it.isNotBlank() }.joinToString("\\")
+                }) { Text("Buat source dari target") }
             }
 
             // XML Edit Specific Controls
