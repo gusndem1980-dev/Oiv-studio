@@ -15,6 +15,7 @@ data class OivProjectEntity(
     val versionMinor: Int = 0,
     val versionTag: String = "Stable",
     val target: String = "Five",
+    @ColumnInfo(defaultValue = "'2.2'") val packageVersion: String = "2.2",
     val authorName: String = "Modder",
     val authorWeb: String = "",
     val authorActionLink: String = "",
