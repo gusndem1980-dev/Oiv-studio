@@ -375,6 +375,16 @@ fun ActionEditorSheet(
             }
 
             if (archivePath.isNotBlank()) Text("Target hanya jalur internal arsip terakhir, tanpa mengulang nama RPF.", color = TextSecondary)
+            val archiveLeaf = archivePath.substringAfterLast('|').trim().replace('/', '\\').substringAfterLast('\\')
+            val enteredTarget = (if (batchFiles.isNotEmpty()) batchDirectory else targetPath).trim().replace('/', '\\').trim('\\')
+            val repeatedArchive = archiveLeaf.isNotBlank() && enteredTarget.substringBefore('\\').equals(archiveLeaf, ignoreCase = true)
+            if (repeatedArchive) {
+                Text("Nama RPF induk terulang pada target.", color = MaterialTheme.colorScheme.error)
+                TextButton(onClick = {
+                    val corrected = enteredTarget.substringAfter('\\', "")
+                    if (batchFiles.isNotEmpty()) batchDirectory = corrected else targetPath = corrected
+                }) { Text("Koreksi target otomatis") }
+            }
             // Destination Path
             if (actionType != OivActionType.ADD_FILE || batchFiles.isEmpty()) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 StyledTextField(
@@ -630,7 +640,7 @@ fun ActionEditorSheet(
                             onSave(listOf(saved.copy(sourceZipPath = "mods/" + target.substringAfterLast('\\'))))
                         } else onSave(listOf(saved))
                     },
-                    enabled = !isImportingFile && !importingBatch,
+                    enabled = !isImportingFile && !importingBatch && !repeatedArchive,
                     modifier = Modifier
                         .weight(1.4f)
                         .testTag("save_action_button"),
