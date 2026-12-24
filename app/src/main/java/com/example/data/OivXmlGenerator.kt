@@ -16,7 +16,7 @@ object OivXmlGenerator {
         }
 
         sb.appendLine("""<?xml version="1.0" encoding="UTF-8"?>""")
-        sb.appendLine("""<package version="2.2" id="${escapeAttr(safeGuid)}" target="${escapeAttr(project.target.ifBlank { "Five" })}">""")
+        sb.appendLine("""<package version="${project.packageVersion.takeIf { it in listOf("2.0", "2.1", "2.2") } ?: "2.2"}" id="${escapeAttr(safeGuid)}" target="${escapeAttr(project.target.ifBlank { "Five" })}">""")
 
         // Metadata
         sb.appendLine("  <metadata>")
