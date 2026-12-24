@@ -128,9 +128,7 @@ fun ActionEditorSheet(
                         sourceZipPath = imported.displayName
                     }
                     if (targetPath.isBlank()) {
-                        targetPath = imported.displayName else {
-                            "common\\data\\${imported.displayName}"
-                        }
+                        targetPath = imported.displayName
                     }
                 }
             }
