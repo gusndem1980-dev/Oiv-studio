@@ -77,7 +77,7 @@ fun ActionEditorSheet(
     initialAction: OivActionEntity?,
     isImportingFile: Boolean,
     onImportFile: suspend (Uri) -> ImportedContentFile?,
-    onSave: (OivActionEntity) -> Unit,
+    onSave: (List<OivActionEntity>) -> Unit,
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -374,6 +374,7 @@ fun ActionEditorSheet(
                 }
             }
 
+            if (archivePath.isNotBlank()) Text("Target hanya jalur internal arsip terakhir, tanpa mengulang nama RPF.", color = TextSecondary)
             // Destination Path
             if (actionType != OivActionType.ADD_FILE || batchFiles.isEmpty()) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 StyledTextField(
@@ -615,18 +616,19 @@ fun ActionEditorSheet(
                         if (actionType == OivActionType.ADD_FILE && batchFiles.isNotEmpty()) {
                             val dir = batchDirectory.trim().replace('/', '\\').trim('\\')
                             val archiveName = archivePath.substringAfterLast('|').trim().replace('/', '\\').substringAfterLast('\\')
-                            batchFiles.forEach { file ->
+                            val actions = batchFiles.map { file ->
                                 val relative = (folderRelativePaths[file.localPath] ?: file.displayName).replace('/', '\\')
                                 val target = listOf(dir, relative).filter { it.isNotBlank() }.joinToString("\\")
                                 val source = "mods/" + file.displayName
-                                onSave(saved.copy(id = 0, sourceZipPath = source, targetPath = target,
-                                    localFilePath = file.localPath, fileSizeBytes = file.sizeBytes))
+                                saved.copy(id = 0, sourceZipPath = source, targetPath = target,
+                                    localFilePath = file.localPath, fileSizeBytes = file.sizeBytes)
                             }
+                            onSave(actions)
                         } else if (actionType == OivActionType.ADD_FILE && autoSource) {
                             val archiveName = archivePath.substringAfterLast('|').trim().replace('/', '\\').substringAfterLast('\\')
                             val target = targetPath.trim().replace('/', '\\').trim('\\')
-                            onSave(saved.copy(sourceZipPath = "mods/" + target.substringAfterLast('\\')))
-                        } else onSave(saved)
+                            onSave(listOf(saved.copy(sourceZipPath = "mods/" + target.substringAfterLast('\\'))))
+                        } else onSave(listOf(saved))
                     },
                     enabled = !isImportingFile && !importingBatch,
                     modifier = Modifier
