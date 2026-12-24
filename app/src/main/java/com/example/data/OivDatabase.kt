@@ -11,7 +11,7 @@ import androidx.room.RoomDatabase
         OivActionEntity::class,
         OivBuildHistoryEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class OivDatabase : RoomDatabase() {
@@ -27,7 +27,11 @@ abstract class OivDatabase : RoomDatabase() {
                     context.applicationContext,
                     OivDatabase::class.java,
                     "oiv_studio.db"
-                ).fallbackToDestructiveMigration(dropAllTables = true)
+                ).addMigrations(object : androidx.room.migration.Migration(1, 2) {
+                    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                        db.execSQL("ALTER TABLE oiv_projects ADD COLUMN packageVersion TEXT NOT NULL DEFAULT '2.2'")
+                    }
+                })
                     .build()
                     .also { instance = it }
             }
