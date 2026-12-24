@@ -61,3 +61,13 @@ jobs:
           name: oiv-studio-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
+      - name: Assemble Optimized APK
+        run: ./gradlew :app:assembleOptimized --stacktrace
+
+      - name: Upload Optimized APK artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: oiv-studio-optimized-apk
+          path: app/build/outputs/apk/optimized/*.apk
+          if-no-files-found: error
