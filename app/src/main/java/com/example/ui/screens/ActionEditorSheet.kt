@@ -102,6 +102,9 @@ fun ActionEditorSheet(
     }
     var note by remember { mutableStateOf(initialAction?.note ?: "") }
 
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var importMessage by remember { mutableStateOf("") }
+    var folderRelativePaths by remember { mutableStateOf(emptyMap<String, String>()) }
     var autoSource by remember { mutableStateOf(initialAction == null) }
     var batchFiles by remember { mutableStateOf(emptyList<ImportedContentFile>()) }
     var batchDirectory by remember { mutableStateOf("") }
@@ -110,7 +113,60 @@ fun ActionEditorSheet(
         scope.launch {
             importingBatch = true
             try {
+                folderRelativePaths = emptyMap()
                 batchFiles = uris.mapNotNull { onImportFile(it) }
+                importMessage = "${batchFiles.size}/${uris.size} file berhasil diimpor"
+            } finally { importingBatch = false }
+        }
+    }
+
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) scope.launch {
+            importingBatch = true
+            try {
+                val files = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    val resolver = context.contentResolver
+                    val root = android.provider.DocumentsContract.getTreeDocumentId(uri)
+                    val pending = java.util.ArrayDeque<Pair<String, String>>()
+                    val found = mutableListOf<Pair<Uri, String>>()
+                    val visited = mutableSetOf<String>()
+                    pending.add(root to "")
+                    while (pending.isNotEmpty()) {
+                        val (id, prefix) = pending.removeFirst()
+                        if (!visited.add(id)) continue
+                        val children = android.provider.DocumentsContract.buildChildDocumentsUriUsingTree(uri, id)
+                        val columns = arrayOf("document_id", "_display_name", "mime_type")
+                        resolver.query(children, columns, null, null, null)?.use { cursor ->
+                            while (cursor.moveToNext()) {
+                                val child = cursor.getString(0)
+                                val name = cursor.getString(1)
+                                require(name.isNotBlank() && name != "." && name != ".." && !name.contains('/') && !name.contains('\\'))
+                                val relative = if (prefix.isBlank()) name else "$prefix/$name"
+                                if (cursor.getString(2) == android.provider.DocumentsContract.Document.MIME_TYPE_DIR) {
+                                    pending.add(child to relative)
+                                } else {
+                                    found.add(android.provider.DocumentsContract.buildDocumentUriUsingTree(uri, child) to relative)
+                                }
+                            }
+                        } ?: error("Folder tidak dapat dibaca")
+                    }
+                    found
+                }
+                val imported = mutableListOf<ImportedContentFile>()
+                val paths = mutableMapOf<String, String>()
+                for ((fileUri, relative) in files) {
+                    onImportFile(fileUri)?.let {
+                        imported.add(it)
+                        paths[it.localPath] = relative
+                    }
+                }
+                batchFiles = imported
+                folderRelativePaths = paths
+                importMessage = "${imported.size}/${files.size} file berhasil diimpor dari folder"
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                importMessage = "Gagal membaca folder: ${e.message ?: "akses ditolak"}"
             } finally { importingBatch = false }
         }
     }
@@ -294,6 +350,8 @@ fun ActionEditorSheet(
                 }
 
                 if (initialAction == null) {
+                    OutlinedButton(onClick = { folderPicker.launch(null) }, enabled = !isImportingFile && !importingBatch) { Text("Import Folder") }
+                    if (importMessage.isNotBlank()) Text(importMessage)
                     if (batchFiles.isNotEmpty()) {
                         Text("${batchFiles.size} file siap ditambahkan")
                         StyledTextField(value = batchDirectory, onValueChange = { batchDirectory = it },
@@ -558,8 +616,9 @@ fun ActionEditorSheet(
                             val dir = batchDirectory.trim().replace('/', '\\').trim('\\')
                             val archiveName = archivePath.substringAfterLast('|').trim().replace('/', '\\').substringAfterLast('\\')
                             batchFiles.forEach { file ->
-                                val target = listOf(dir, file.displayName).filter { it.isNotBlank() }.joinToString("\\")
-                                val source = "mods/" + target.substringAfterLast('\\')
+                                val relative = (folderRelativePaths[file.localPath] ?: file.displayName).replace('/', '\\')
+                                val target = listOf(dir, relative).filter { it.isNotBlank() }.joinToString("\\")
+                                val source = "mods/" + file.displayName
                                 onSave(saved.copy(id = 0, sourceZipPath = source, targetPath = target,
                                     localFilePath = file.localPath, fileSizeBytes = file.sizeBytes))
                             }
