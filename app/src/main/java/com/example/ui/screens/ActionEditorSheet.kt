@@ -355,7 +355,8 @@ fun ActionEditorSheet(
                     if (batchFiles.isNotEmpty()) {
                         Text("${batchFiles.size} file siap ditambahkan")
                         StyledTextField(value = batchDirectory, onValueChange = { batchDirectory = it },
-                            label = "Folder tujuan dalam RPF", isMono = true)
+                            label = "Folder tujuan dalam RPF (opsional)", isMono = true)
+                        Text("Kosongkan untuk root arsip. Nama file dan subfolder ditambahkan otomatis.", color = TextSecondary)
                         TextButton(onClick = { batchFiles = emptyList() }) { Text("Batalkan batch") }
                     }
                 }
@@ -375,6 +376,7 @@ fun ActionEditorSheet(
             }
 
             if (archivePath.isNotBlank()) Text("Target hanya jalur internal arsip terakhir, tanpa mengulang nama RPF.", color = TextSecondary)
+            if (actionType == OivActionType.ADD_FILE && batchFiles.isEmpty()) Text("Kosongkan target untuk menggunakan nama file asli. Isi jalur file lengkap jika ingin menentukan target manual.", color = TextSecondary)
             val archiveLeaf = archivePath.substringAfterLast('|').trim().replace('/', '\\').substringAfterLast('\\')
             val enteredTarget = (if (batchFiles.isNotEmpty()) batchDirectory else targetPath).trim().replace('/', '\\').trim('\\')
             val repeatedArchive = archiveLeaf.isNotBlank() && enteredTarget.substringBefore('\\').equals(archiveLeaf, ignoreCase = true)
@@ -614,7 +616,9 @@ fun ActionEditorSheet(
                             sourceZipPath = sourceZipPath.trim(),
                             localFilePath = localFilePath,
                             fileSizeBytes = fileSizeBytes,
-                            targetPath = targetPath.trim(),
+                            targetPath = targetPath.trim().ifBlank {
+                                if (actionType == OivActionType.ADD_FILE) sourceZipPath.replace('\\', '/').substringAfterLast('/') else ""
+                            },
                             xmlOperation = xmlOperation,
                             xmlXPath = xmlXPath.trim(),
                             xmlAppend = xmlAppend.trim().ifBlank { "Last" },
@@ -636,7 +640,7 @@ fun ActionEditorSheet(
                             onSave(actions)
                         } else if (actionType == OivActionType.ADD_FILE && autoSource) {
                             val archiveName = archivePath.substringAfterLast('|').trim().replace('/', '\\').substringAfterLast('\\')
-                            val target = targetPath.trim().replace('/', '\\').trim('\\')
+                            val target = saved.targetPath.trim().replace('/', '\\').trim('\\')
                             onSave(listOf(saved.copy(sourceZipPath = "mods/" + target.substringAfterLast('\\'))))
                         } else onSave(listOf(saved))
                     },
