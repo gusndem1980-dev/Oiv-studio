@@ -93,11 +93,13 @@ object OivPresets {
 
     val commonArchives = listOf(
         "" to "Folder Utama GTA V",
-        "mods\\update\\update.rpf" to "update.rpf (mods)",
-        "mods\\x64e.rpf" to "x64e.rpf (mods)",
-        "mods\\update\\x64\\dlcpacks\\patchday22ng\\dlc.rpf" to "patchday22ng",
-        "mods\\update\\x64\\dlcpacks\\mpheist\\dlc.rpf" to "mpheist"
-    )
+        "update\\update.rpf" to "update.rpf",
+        "update\\update2.rpf" to "update2.rpf",
+        "common.rpf" to "common.rpf"
+    ) + ('a'..'w').map { letter ->
+        val name = "android${letter}.rpf"
+        name to name
+    }
 
     val commonDestinations = listOf(
         "common\\data\\dlclist.xml",
