@@ -98,6 +98,20 @@ fun InfoTab(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Format Package OIV", color = TextPrimary)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("2.0", "2.1", "2.2").forEach { version ->
+                            FilterChip(
+                                selected = project.packageVersion == version,
+                                onClick = { onUpdate { it.copy(packageVersion = version) } },
+                                label = { Text(version) }
+                            )
+                        }
+                    }
+                }
+            }
             // Live OpenIV Header Preview
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
