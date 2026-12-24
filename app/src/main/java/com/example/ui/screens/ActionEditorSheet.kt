@@ -23,6 +23,9 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -84,7 +87,7 @@ fun ActionEditorSheet(
         mutableStateOf(initialAction?.typeEnum ?: OivActionType.ADD_FILE)
     }
     var archivePath by remember { mutableStateOf(initialAction?.archivePath ?: "") }
-    var createIfNotExist by remember { mutableStateOf(initialAction?.createArchiveIfNotExist ?: true) }
+    var createIfNotExist by remember { mutableStateOf(initialAction?.createArchiveIfNotExist ?: false) }
     var sourceZipPath by remember { mutableStateOf(initialAction?.sourceZipPath ?: "") }
     var localFilePath by remember { mutableStateOf(initialAction?.localFilePath) }
     var fileSizeBytes by remember { mutableLongStateOf(initialAction?.fileSizeBytes ?: 0L) }
@@ -112,9 +115,7 @@ fun ActionEditorSheet(
                         sourceZipPath = imported.displayName
                     }
                     if (targetPath.isBlank()) {
-                        targetPath = if (archivePath.isBlank()) {
-                            "mods\\${imported.displayName}"
-                        } else {
+                        targetPath = imported.displayName else {
                             "common\\data\\${imported.displayName}"
                         }
                     }
@@ -186,28 +187,21 @@ fun ActionEditorSheet(
                         value = archivePath,
                         onValueChange = { archivePath = it },
                         label = "Arsip RPF Induk (kosongkan untuk folder utama GTA V)",
-                        placeholder = "Contoh: mods\\update\\update.rpf",
+                        placeholder = "Contoh: update\\update.rpf",
                         isMono = true
                     )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        OivPresets.commonArchives.forEach { (path, label) ->
-                            val selected = archivePath.trim().equals(path, ignoreCase = true)
-                            FilterChip(
-                                selected = selected,
-                                onClick = { archivePath = path },
-                                label = { Text(label, style = MaterialTheme.typography.labelSmall) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = EmeraldContainer,
-                                    selectedLabelColor = EmeraldAccent,
-                                    containerColor = SurfaceLevel2,
-                                    labelColor = TextSecondary
-                                )
-                            )
+                    var menuOpen by remember { mutableStateOf(false) }
+                    Box {
+                        OutlinedButton(onClick = { menuOpen = true }) {
+                            Text("Pilih RPF Android")
+                        }
+                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            OivPresets.commonArchives.forEach { (path, label) ->
+                                DropdownMenuItem(text = { Text(label) }, onClick = {
+                                    archivePath = path
+                                    menuOpen = false
+                                })
+                            }
                         }
                     }
                 }
@@ -352,7 +346,7 @@ fun ActionEditorSheet(
                     )
                     TextButton(
                         onClick = {
-                            archivePath = "mods\\update\\update.rpf"
+                            archivePath = "update\\update.rpf"
                             targetPath = "common\\data\\dlclist.xml"
                             xmlOperation = XmlEditOperation.ADD.xmlName
                             xmlXPath = "/SMandatoryPacksData/Paths"
