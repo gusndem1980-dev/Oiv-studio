@@ -304,10 +304,17 @@ class OivViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private val actionSaveMutex = kotlinx.coroutines.sync.Mutex()
+
     fun saveAction(action: OivActionEntity) {
         val projectId = _activeProjectId.value ?: return
         viewModelScope.launch {
-            repository.saveAction(projectId, action)
+            actionSaveMutex.lock()
+            try {
+                repository.saveAction(projectId, action)
+            } finally {
+                actionSaveMutex.unlock()
+            }
             _events.emit(if (action.id == 0L) "Aksi ditambahkan" else "Aksi diperbarui")
         }
     }
