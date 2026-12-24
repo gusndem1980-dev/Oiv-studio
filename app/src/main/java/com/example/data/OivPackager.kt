@@ -62,7 +62,7 @@ class OivPackager(
 
                 // 3. content/ assets
                 val addedZipPaths = mutableSetOf<String>()
-                for (action in actions) {
+                for (action in OivXmlGenerator.resolveSources(actions)) {
                     if (action.typeEnum != OivActionType.ADD_FILE) continue
                     val relZipPath = OivXmlGenerator.normalizeZipPath(action.sourceZipPath)
                     if (relZipPath.isBlank() || !addedZipPaths.add(relZipPath)) continue
