@@ -4,7 +4,7 @@ on:
   push:
     branches: [ main, master, 'development/v2.0', 'development/v2.1' ]
   pull_request:
-    branches: [ main, master ]
+    branches: [ main, master, 'development/v2.1' ]
   workflow_dispatch:
 
 permissions:
@@ -31,7 +31,10 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Run unit tests\n        run: ./gradlew :app:testDebugUnitTest --stacktrace\n\n      - name: Ensure debug keystore exists
+      - name: Run unit tests
+        run: ./gradlew :app:testDebugUnitTest --stacktrace
+
+      - name: Ensure debug keystore exists
         run: |
           if [ ! -f debug.keystore ]; then
             if [ -f debug.keystore.base64 ]; then
