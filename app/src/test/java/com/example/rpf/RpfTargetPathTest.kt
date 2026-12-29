@@ -8,13 +8,13 @@ class RpfTargetPathTest {
     @Test
     fun normalizesSeparatorsAndDuplicateSlashes() {
         assertEquals("common/data/timecycle/w_clear.xml",
-            RpfTargetPath.normalizeRelativePath("common\\\\data//timecycle/w_clear.xml"))
+            RpfTargetPath.normalizeRelativePath("common\\data//timecycle/w_clear.xml"))
     }
 
     @Test
     fun buildsNestedArchiveChainForOpenIv() {
         assertEquals(
-            "androidf.rpf|levels\\\\gta5\\\\props\\\\vegetation\\\\v_bush.rpf",
+            "androidf.rpf|levels\\gta5\\props\\vegetation\\v_bush.rpf",
             RpfTargetPath.buildOivArchivePath(
                 "androidf.rpf",
                 listOf("levels/gta5/props/vegetation/v_bush.rpf")
@@ -24,7 +24,7 @@ class RpfTargetPathTest {
 
     @Test
     fun buildsTargetWithoutRepeatingArchiveName() {
-        assertEquals("common\\\\data\\\\timecycle\\\\w_clear.xml",
+        assertEquals("common\\data\\timecycle\\w_clear.xml",
             RpfTargetPath.buildTargetPath("common/data/timecycle/w_clear.xml"))
     }
 
