@@ -72,6 +72,7 @@ class MainActivity : ComponentActivity() {
                             onPickIconUri = viewModel::importProjectIcon,
                             onClearIcon = viewModel::clearProjectIcon,
                             onImportContentFile = viewModel::importContentFileForSheet,
+                            onBrowseRpfTarget = viewModel::browseRpfTarget,
                             onSaveAction = viewModel::saveAction,
                             onDeleteAction = viewModel::deleteAction,
                             onMoveAction = viewModel::moveAction,
