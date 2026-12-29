@@ -2,7 +2,7 @@ name: Build Android APK
 
 on:
   push:
-    branches: [ main, master, 'development/v2.0' ]
+    branches: [ main, master, 'development/v2.0', 'development/v2.1' ]
   pull_request:
     branches: [ main, master ]
   workflow_dispatch:
@@ -31,7 +31,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Ensure debug keystore exists
+      - name: Run unit tests\n        run: ./gradlew :app:testDebugUnitTest --stacktrace\n\n      - name: Ensure debug keystore exists
         run: |
           if [ ! -f debug.keystore ]; then
             if [ -f debug.keystore.base64 ]; then
