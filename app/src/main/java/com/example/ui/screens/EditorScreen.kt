@@ -54,6 +54,7 @@ import com.example.R
 import com.example.data.ImportedContentFile
 import com.example.data.OivActionEntity
 import com.example.data.OivProjectEntity
+import com.example.rpf.RpfTargetBrowseResult
 import com.example.ui.EditorTab
 import com.example.ui.EditorUiState
 import com.example.ui.theme.EmeraldAccent
@@ -77,6 +78,7 @@ fun EditorScreen(
     onPickIconUri: (Uri) -> Unit,
     onClearIcon: () -> Unit,
     onImportContentFile: suspend (Uri) -> ImportedContentFile?,
+    onBrowseRpfTarget: suspend (Uri, List<String>, String) -> Result<RpfTargetBrowseResult>,
     onSaveAction: (List<OivActionEntity>) -> Unit,
     onDeleteAction: (OivActionEntity) -> Unit,
     onMoveAction: (Long, Boolean) -> Unit,
@@ -263,6 +265,7 @@ fun EditorScreen(
             initialAction = editingAction,
             isImportingFile = state.isImportingFile,
             onImportFile = onImportContentFile,
+            onBrowseRpf = onBrowseRpfTarget,
             onSave = { action ->
                 onSaveAction(action)
                 showActionSheet = false
