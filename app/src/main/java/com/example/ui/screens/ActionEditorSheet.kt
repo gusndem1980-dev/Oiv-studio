@@ -60,6 +60,7 @@ import com.example.data.OivActionEntity
 import com.example.data.OivActionType
 import com.example.data.OivPresets
 import com.example.data.XmlEditOperation
+import com.example.rpf.RpfTargetBrowseResult
 import com.example.ui.theme.ElectricCyan
 import com.example.ui.theme.EmeraldAccent
 import com.example.ui.theme.EmeraldContainer
@@ -77,12 +78,14 @@ fun ActionEditorSheet(
     initialAction: OivActionEntity?,
     isImportingFile: Boolean,
     onImportFile: suspend (Uri) -> ImportedContentFile?,
+    onBrowseRpf: suspend (Uri, List<String>, String) -> Result<RpfTargetBrowseResult>,
     onSave: (List<OivActionEntity>) -> Unit,
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
 
+    var showRpfExplorer by remember { mutableStateOf(false) }
     var actionType by remember {
         mutableStateOf(initialAction?.typeEnum ?: OivActionType.ADD_FILE)
     }
@@ -259,6 +262,9 @@ fun ActionEditorSheet(
                         isMono = true
                     )
                     Text("Nested RPF: pisahkan arsip induk dan arsip dalam dengan |", color = TextSecondary)
+                    OutlinedButton(onClick = { showRpfExplorer = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Jelajahi isi RPF")
+                    }
                     var menuOpen by remember { mutableStateOf(false) }
                     Box {
                         OutlinedButton(onClick = { menuOpen = true }) {
@@ -659,5 +665,17 @@ fun ActionEditorSheet(
                 }
             }
         }
+    }
+    if (showRpfExplorer) {
+        RpfTargetExplorerDialog(
+            initialArchivePath = archivePath,
+            onBrowse = onBrowseRpf,
+            onSelect = { selectedArchive, selectedTarget ->
+                archivePath = selectedArchive
+                targetPath = selectedTarget
+                showRpfExplorer = false
+            },
+            onDismiss = { showRpfExplorer = false }
+        )
     }
 }
