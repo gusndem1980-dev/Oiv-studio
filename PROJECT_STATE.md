@@ -29,13 +29,15 @@ Read-only RPF Target Explorer:
 - Keep release signing secrets out of source and commit history.
 
 ## Current status
+- RPF parser, SAF browse engine, Compose dialog, and action-editor callback are implemented on v2.1.
+- CI unit tests passed and Debug APK assembled successfully on commit `06e3471`; optimized APK build was still running at last check.
 - [x] Created isolated branch `development/v2.1` from `development/v2.0`.
 - [x] Audited OIV package builder and XML generator.
 - [x] Located existing read-only RPF7 parsing and nested-target scanning code in GTA5 Tools.
-- [ ] Port and isolate RPF7 read-only parser for OIV Studio.
-- [ ] Implement SAF-backed RPF browser UI.
-- [ ] Connect selected archive chain and target to OIV action editor.
-- [ ] Add parser/path unit tests and CI checks.
+- [x] Port and isolate RPF7 read-only parser for OIV Studio.
+- [x] Implement SAF-backed RPF browser UI.
+- [x] Connect selected archive chain and target to OIV action editor.
+- [x] Add path unit tests and CI unit-test step; RPF fixture/instrumentation tests remain pending.
 - [ ] Optimize import/export memory and IO after profiling.
 - [ ] Device and Fuzzy installer regression tests.
 
