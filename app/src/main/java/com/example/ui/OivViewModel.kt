@@ -20,6 +20,8 @@ import com.example.data.OivRepository
 import com.example.data.OivTemplate
 import com.example.data.OivValidationIssue
 import com.example.data.OivXmlGenerator
+import com.example.rpf.RpfTargetBrowseResult
+import com.example.rpf.RpfTargetExplorerEngine
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -70,6 +72,7 @@ class OivViewModel(application: Application) : AndroidViewModel(application) {
     private val dao = OivDatabase.getInstance(application).oivDao()
     private val fileStorage = OivFileStorage(application)
     private val packager = OivPackager(application, fileStorage)
+    private val rpfTargetExplorer = RpfTargetExplorerEngine(application.contentResolver, application.cacheDir)
     private val repository = OivRepository(dao, fileStorage, packager)
 
     private val _searchQuery = MutableStateFlow("")
@@ -303,6 +306,12 @@ class OivViewModel(application: Application) : AndroidViewModel(application) {
             _isImportingFile.value = false
         }
     }
+
+    suspend fun browseRpfTarget(
+        uri: Uri,
+        nestedArchivePaths: List<String>,
+        directoryPath: String
+    ): Result<RpfTargetBrowseResult> = rpfTargetExplorer.browse(uri, nestedArchivePaths, directoryPath)
 
     private val actionSaveMutex = kotlinx.coroutines.sync.Mutex()
 
