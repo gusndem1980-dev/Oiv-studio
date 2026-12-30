@@ -13,7 +13,9 @@
 - Debug APK: ~20 MB.
 
 ## v2.1
-No new v2.1 device tests recorded yet.
+- User device test (2026-12-30): RPF browsing passed; selecting a destination failed.
+- Source fix: explicit target selection confirmation, editable suggested game archive path, exact destination for one imported file, folder destination for batch/folder imports, metadata-only selection of encrypted entries. No archive writes or decryption.
+- Added unit tests for root suggestions and single/batch target mapping. CI and device retest pending.
 
 ## Required RPF Target Explorer tests
 - Valid unencrypted RPF7 root archive.
