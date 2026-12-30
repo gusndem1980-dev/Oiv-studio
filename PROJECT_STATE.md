@@ -30,6 +30,7 @@ Read-only RPF Target Explorer:
 
 ## Current status
 - RPF parser, SAF browse engine, Compose dialog, and action-editor callback are implemented on v2.1.
+- User device test: RPF browsing works, but selecting a destination failed. M12 fix removes the silent blank-root selection gate, suggests an editable root path, confirms the selected target, and routes single-file versus folder/batch targets correctly. Retest pending.
 - CI unit tests passed and Debug APK assembled successfully on commit `06e3471`; optimized APK build was still running at last check.
 - [x] Created isolated branch `development/v2.1` from `development/v2.0`.
 - [x] Audited OIV package builder and XML generator.
