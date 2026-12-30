@@ -46,7 +46,8 @@ fun RpfTargetExplorerDialog(
     initialArchivePath: String,
     onBrowse: suspend (Uri, List<String>, String) -> Result<RpfTargetBrowseResult>,
     onSelect: (archivePath: String, targetPath: String) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    selectDirectory: Boolean = false
 ) {
     val context = LocalContext.current
     var rootUri by remember { mutableStateOf<Uri?>(null) }
@@ -58,6 +59,8 @@ fun RpfTargetExplorerDialog(
     var result by remember { mutableStateOf<RpfTargetBrowseResult?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
+    var selectedPath by remember { mutableStateOf<String?>(null) }
+    var selectionError by remember { mutableStateOf<String?>(null) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -66,7 +69,10 @@ fun RpfTargetExplorerDialog(
                     uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
                 )
             }
+            if (rootUri != null && rootUri != uri) rootTargetPath = ""
             rootUri = uri
+            selectedPath = null
+            selectionError = null
             nestedArchives = emptyList()
             currentDirectory = ""
             result = null
@@ -77,9 +83,17 @@ fun RpfTargetExplorerDialog(
     LaunchedEffect(rootUri, nestedArchives, currentDirectory) {
         val uri = rootUri ?: return@LaunchedEffect
         loading = true
+        result = null
+        selectedPath = null
+        selectionError = null
         error = null
         val response = onBrowse(uri, nestedArchives, currentDirectory)
-        response.onSuccess { result = it }
+        response.onSuccess {
+            result = it
+            if (rootTargetPath.isBlank()) {
+                rootTargetPath = RpfTargetPath.suggestRootArchivePath(it.rootName)
+            }
+        }
             .onFailure { error = it.message ?: "Tidak dapat membaca arsip RPF." }
         loading = false
     }
@@ -104,14 +118,14 @@ fun RpfTargetExplorerDialog(
 
                 OutlinedTextField(
                     value = rootTargetPath,
-                    onValueChange = { rootTargetPath = it },
+                    onValueChange = { rootTargetPath = it; selectionError = null },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     label = { Text("Lokasi arsip di GTA V") },
                     placeholder = { Text("Contoh: update\\update.rpf") }
                 )
                 Text(
-                    "Ini jalur target game, bukan lokasi file yang dipilih dari perangkat.",
+                    "Periksa jalur arsip di game sebelum konfirmasi. Nama otomatis hanya saran.",
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary
                 )
@@ -157,13 +171,13 @@ fun RpfTargetExplorerDialog(
                             if (currentDirectory.isNotBlank()) {
                                 currentDirectory = currentDirectory.substringBeforeLast('/', "")
                             } else {
+                                currentDirectory = nestedArchives.last().substringBeforeLast('/', "")
                                 nestedArchives = nestedArchives.dropLast(1)
-                                currentDirectory = ""
                             }
                         }) { Text("‹ Kembali") }
                     }
                     LazyColumn(
-                        modifier = Modifier.fillMaxWidth().heightIn(max = 340.dp),
+                        modifier = Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = 340.dp),
                         verticalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         items(result!!.entries, key = { "${it.path}:${it.kind}" }) { entry ->
@@ -177,18 +191,18 @@ fun RpfTargetExplorerDialog(
                                         currentDirectory = entry.path
                                     }
                                 },
-                                onSelect = {
-                                    if (rootTargetPath.isNotBlank()) {
-                                        val archive = RpfTargetPath.buildOivArchivePath(
-                                            rootTargetPath, nestedArchives
-                                        )
-                                        onSelect(archive, RpfTargetPath.buildTargetPath(entry.path))
-                                    }
-                                },
-                                canSelect = rootTargetPath.isNotBlank()
+                                onSelect = { selectedPath = entry.path; selectionError = null },
+                                canSelect = !selectDirectory,
+                                selected = selectedPath == entry.path
                             )
                         }
                     }
+                    if (selectDirectory) {
+                        Text("Folder tujuan: " + currentDirectory.ifBlank { "(root arsip)" }, color = EmeraldAccent)
+                    } else if (selectedPath != null) {
+                        Text("Target: " + selectedPath.orEmpty(), color = EmeraldAccent)
+                    }
+                    selectionError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 } else {
                     Text(
                         "Pilih file RPF untuk menampilkan folder dan file di dalamnya.",
@@ -198,8 +212,20 @@ fun RpfTargetExplorerDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Tutup") }
-        }
+            TextButton(
+                enabled = !loading && error == null && result != null && (selectDirectory || selectedPath != null),
+                onClick = {
+                    val target = if (selectDirectory) currentDirectory else selectedPath.orEmpty()
+                    val paths = runCatching {
+                        RpfTargetPath.buildOivArchivePath(rootTargetPath, nestedArchives) to
+                            RpfTargetPath.buildTargetPath(target)
+                    }
+                    paths.onSuccess { (archive, path) -> onSelect(archive, path) }
+                        .onFailure { selectionError = it.message ?: "Jalur target tidak valid." }
+                }
+            ) { Text(if (selectDirectory) "Pilih folder ini" else "Gunakan target") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Tutup") } }
     )
 }
 
@@ -208,12 +234,13 @@ private fun RpfTargetEntryRow(
     entry: RpfTargetEntry,
     onOpen: () -> Unit,
     onSelect: () -> Unit,
-    canSelect: Boolean
+    canSelect: Boolean,
+    selected: Boolean
 ) {
     Surface(
         color = SurfaceLevel2,
         shape = RoundedCornerShape(10.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, HairlineBorder)
+        border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) EmeraldAccent else HairlineBorder)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
@@ -228,19 +255,23 @@ private fun RpfTargetEntryRow(
                     maxLines = 1
                 )
                 val type = when {
-                    entry.isEncrypted -> "Terenkripsi"
+                    entry.isEncrypted -> "Terenkripsi • hanya jalur target"
                     entry.isNestedArchive -> "Nested RPF"
                     entry.isDirectory -> "Folder"
                     else -> "${entry.kind.name} • ${formatSize(entry.sizeBytes)}"
                 }
                 Text(type, color = TextSecondary, style = MaterialTheme.typography.labelSmall)
+                else -> Unit
             }
             when {
+                entry.isDirectory -> TextButton(onClick = onOpen) { Text("Buka") }
+                entry.isNestedArchive && !entry.isEncrypted -> {
+                    TextButton(onClick = onOpen) { Text("Buka RPF") }
+                    if (canSelect) TextButton(onClick = onSelect) { Text(if (selected) "Dipilih" else "Pilih") }
+                }
+                canSelect -> TextButton(onClick = onSelect) { Text(if (selected) "Dipilih" else "Pilih") }
                 entry.isEncrypted -> Text("Terkunci", color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.labelSmall)
-                entry.isDirectory || entry.isNestedArchive ->
-                    TextButton(onClick = onOpen) { Text(if (entry.isNestedArchive) "Buka RPF" else "Buka") }
-                else -> TextButton(onClick = onSelect, enabled = canSelect) { Text("Pilih") }
             }
         }
     }
