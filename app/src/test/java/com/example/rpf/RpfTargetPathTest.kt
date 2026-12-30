@@ -29,6 +29,27 @@ class RpfTargetPathTest {
     }
 
     @Test
+    fun suggestsRootArchivePathWithoutGuessingDlcFolder() {
+        assertEquals("update\\update.rpf", RpfTargetPath.suggestRootArchivePath("update.rpf"))
+        assertEquals("androidf.rpf", RpfTargetPath.suggestRootArchivePath("androidf.rpf"))
+        assertEquals("dlc.rpf", RpfTargetPath.suggestRootArchivePath("dlc.rpf"))
+    }
+
+    @Test
+    fun singleImportedFileUsesSelectedExactDestination() {
+        assertEquals("common\\data\\renamed.xml",
+            RpfTargetPath.resolveImportedTarget("source.xml", "", "common\\data\\renamed.xml", false))
+        assertEquals("source.xml", RpfTargetPath.resolveImportedTarget("source.xml", "", "", false))
+    }
+
+    @Test
+    fun batchAppendsRelativePathToSelectedDirectory() {
+        assertEquals("common\\data\\sub\\source.xml",
+            RpfTargetPath.resolveImportedTarget("sub\\source.xml", "common\\data", "ignored.xml", true))
+        assertEquals("source.xml", RpfTargetPath.resolveImportedTarget("source.xml", "", "ignored.xml", true))
+    }
+
+    @Test
     fun rejectsPathTraversal() {
         assertThrows(IllegalArgumentException::class.java) {
             RpfTargetPath.normalizeRelativePath("common/../../outside.xml")
