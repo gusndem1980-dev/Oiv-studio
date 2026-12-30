@@ -112,6 +112,8 @@ fun ActionEditorSheet(
     var batchFiles by remember { mutableStateOf(emptyList<ImportedContentFile>()) }
     var batchDirectory by remember { mutableStateOf("") }
     var importingBatch by remember { mutableStateOf(false) }
+    val directoryBatch = batchFiles.size > 1 || (batchFiles.isNotEmpty() && folderRelativePaths.isNotEmpty())
+    val selectDirectory = actionType == OivActionType.ADD_FILE && directoryBatch
     val batchPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         scope.launch {
             importingBatch = true
@@ -360,9 +362,11 @@ fun ActionEditorSheet(
                     if (importMessage.isNotBlank()) Text(importMessage)
                     if (batchFiles.isNotEmpty()) {
                         Text("${batchFiles.size} file siap ditambahkan")
-                        StyledTextField(value = batchDirectory, onValueChange = { batchDirectory = it },
-                            label = "Folder tujuan dalam RPF (opsional)", isMono = true)
-                        Text("Kosongkan untuk root arsip. Nama file dan subfolder ditambahkan otomatis.", color = TextSecondary)
+                        if (directoryBatch) {
+                            StyledTextField(value = batchDirectory, onValueChange = { batchDirectory = it },
+                                label = "Folder tujuan dalam RPF (opsional)", isMono = true)
+                            Text("Kosongkan untuk root arsip. Nama file dan subfolder ditambahkan otomatis.", color = TextSecondary)
+                        }
                         TextButton(onClick = { batchFiles = emptyList() }) { Text("Batalkan batch") }
                     }
                 }
@@ -384,17 +388,17 @@ fun ActionEditorSheet(
             if (archivePath.isNotBlank()) Text("Target hanya jalur internal arsip terakhir, tanpa mengulang nama RPF.", color = TextSecondary)
             if (actionType == OivActionType.ADD_FILE && batchFiles.isEmpty()) Text("Kosongkan target untuk menggunakan nama file asli. Isi jalur file lengkap jika ingin menentukan target manual.", color = TextSecondary)
             val archiveLeaf = archivePath.substringAfterLast('|').trim().replace('/', '\\').substringAfterLast('\\')
-            val enteredTarget = (if (batchFiles.isNotEmpty()) batchDirectory else targetPath).trim().replace('/', '\\').trim('\\')
+            val enteredTarget = (if (selectDirectory) batchDirectory else targetPath).trim().replace('/', '\\').trim('\\')
             val repeatedArchive = archiveLeaf.isNotBlank() && enteredTarget.substringBefore('\\').equals(archiveLeaf, ignoreCase = true)
             if (repeatedArchive) {
                 Text("Nama RPF induk terulang pada target.", color = MaterialTheme.colorScheme.error)
                 TextButton(onClick = {
                     val corrected = enteredTarget.substringAfter('\\', "")
-                    if (batchFiles.isNotEmpty()) batchDirectory = corrected else targetPath = corrected
+                    if (selectDirectory) batchDirectory = corrected else targetPath = corrected
                 }) { Text("Koreksi target otomatis") }
             }
             // Destination Path
-            if (actionType != OivActionType.ADD_FILE || batchFiles.isEmpty()) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (!selectDirectory) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 StyledTextField(
                     value = targetPath,
                     onValueChange = { targetPath = it },
@@ -638,7 +642,9 @@ fun ActionEditorSheet(
                             val archiveName = archivePath.substringAfterLast('|').trim().replace('/', '\\').substringAfterLast('\\')
                             val actions = batchFiles.map { file ->
                                 val relative = (folderRelativePaths[file.localPath] ?: file.displayName).replace('/', '\\')
-                                val target = listOf(dir, relative).filter { it.isNotBlank() }.joinToString("\\")
+                                val target = com.example.rpf.RpfTargetPath.resolveImportedTarget(
+                                    relative, dir, targetPath, directoryBatch
+                                )
                                 val source = "mods/" + file.displayName
                                 saved.copy(id = 0, sourceZipPath = source, targetPath = target,
                                     localFilePath = file.localPath, fileSizeBytes = file.sizeBytes)
@@ -672,10 +678,11 @@ fun ActionEditorSheet(
             onBrowse = onBrowseRpf,
             onSelect = { selectedArchive, selectedTarget ->
                 archivePath = selectedArchive
-                targetPath = selectedTarget
+                if (selectDirectory) batchDirectory = selectedTarget else targetPath = selectedTarget
                 showRpfExplorer = false
             },
-            onDismiss = { showRpfExplorer = false }
+            onDismiss = { showRpfExplorer = false },
+            selectDirectory = selectDirectory
         )
     }
 }
