@@ -12,6 +12,7 @@
 4. Browse nested RPF children where supported.
 5. Return the selected archive chain and target path to the OIV editor.
 6. Clearly report unsupported encrypted TOCs, unsupported formats, corrupt archives, and inaccessible nested children.
+7. Retest the M12 selection fix on device: exact single-file target, multi-file destination folder, nested archive navigation and confirmation. Do not advance to M13 until these pass.
 
 ## M13 — Package Validator
 - Validate source files exist and are unique.
